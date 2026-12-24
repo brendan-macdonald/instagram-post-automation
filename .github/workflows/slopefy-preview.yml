@@ -1,0 +1,53 @@
+name: Slopefy hosted preview
+on:
+  push:
+    branches: [slopefy/reel-preview]
+    paths: ['slopefy-preview/queue/*.json']
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Install renderer dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-liberation
+      - name: Render new draft
+        env:
+          FONT_BOLD: /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf
+          FONT_REGULAR: /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
+        run: |
+          mapfile -t drafts < <(git diff-tree --no-commit-id --diff-filter=A --name-only -r HEAD -- 'slopefy-preview/queue/*.json')
+          if [[ ${#drafts[@]} != 1 ]]; then
+            echo 'Each submission must add exactly one draft JSON.'
+            exit 1
+          fi
+          draft="${drafts[0]}"
+          id=$(node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            const { asset } = JSON.parse(readFileSync(process.argv[1], "utf8"));
+            const match = /^https:\/\/www\.pexels\.com\/video\/[a-z0-9-]+-(\d+)\/$/.exec(asset?.source);
+            if (!match || asset.status !== "cleared" || asset.provider !== "Pexels" ||
+              asset.license !== "https://www.pexels.com/license/") process.exit(1);
+            console.log(match[1]);
+          ' "$draft")
+          mkdir -p review
+          curl --fail --silent --show-error --location --max-time 75 --max-filesize 125829120 \
+            --proto '=https' --proto-redir '=https' \
+            "https://www.pexels.com/download/video/$id/" --output "$RUNNER_TEMP/source.mp4"
+          node slopefy-preview/render.mjs "$draft" "$RUNNER_TEMP/source.mp4" review/reel.mp4
+          cp "$draft" review/draft.json
+          ffmpeg -hide_banner -loglevel error -y -ss 1 -i review/reel.mp4 -frames:v 1 -vf scale=540:960 review/cover.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: slopefy-review
+          path: review/
+          retention-days: 3
