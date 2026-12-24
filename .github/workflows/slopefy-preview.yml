@@ -21,10 +21,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-liberation
       - name: Render new draft
-        env:
-          FONT_BOLD: /usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf
-          FONT_REGULAR: /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf
         run: |
+          export FONT_BOLD="$(fc-match -f '%{file}' 'Liberation Sans:style=Bold')"
+          export FONT_REGULAR="$(fc-match -f '%{file}' 'Liberation Sans:style=Regular')"
           mapfile -t drafts < <(git diff-tree --no-commit-id --diff-filter=A --name-only -r HEAD -- 'slopefy-preview/queue/*.json')
           if [[ ${#drafts[@]} != 1 ]]; then
             echo 'Each submission must add exactly one draft JSON.'
