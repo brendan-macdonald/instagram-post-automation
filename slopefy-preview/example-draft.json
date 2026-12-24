@@ -1,0 +1,13 @@
+{
+  "asset": {
+    "status": "cleared",
+    "source": "https://www.pexels.com/video/exhilarating-ski-descent-in-snowy-forest-36517628/",
+    "license": "https://www.pexels.com/license/",
+    "creator": "Alex Moliski",
+    "provider": "Pexels"
+  },
+  "hook": ["Your ski trip deserves", "better than a group chat."],
+  "caption": "The group chat has 87 unread messages. Nobody has booked the cabin. Send this to the friend who actually makes the ski trip happen. Footage by Alex Moliski via Pexels.",
+  "start": 0,
+  "seconds": 6
+}
